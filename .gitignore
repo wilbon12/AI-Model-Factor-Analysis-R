@@ -1,0 +1,19 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+
+# Local research data
+/data/
+
+# Temporary R files
+.RData
+.Rhistory
+.Ruserdata
+.Rproj.user/
+.Renviron
+
+# Local package libraries
+renv/library/
+renv/staging/

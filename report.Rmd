@@ -1,0 +1,298 @@
+---
+title: "Are All AI Models Good at the Same Things?"
+subtitle: "Understanding the Strengths and Limitations of AI Benchmarks"
+author: "Arunice Wilbon"
+date: "December 14, 2026"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    number_sections: true
+---
+
+```{r setup, include=FALSE, fig.width=14, fig.height=8}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  out.width = "100%"
+)
+
+source("01_import.R")
+source("06_visualization.R")
+source("07_factor_suitability.R")
+source("08_parallel_analysis.R")
+source("10_rotation_check.R")
+source("11_sensitivity.R")
+source("12_raw_sensitivity.R")
+source("13_factor_visualization.R")
+source("14_nontechnical_visualization.R")
+```
+
+# Executive Summary
+
+Artificial intelligence models are often evaluated
+using a variety of standardized tests. But does
+performing well on one test mean that an AI model
+will perform well on every other test?
+
+This study examined `r format(nrow(benchmarks), big.mark=",")`
+AI evaluation records across six benchmark tests.
+
+The findings suggest that:
+
+- Several reasoning and knowledge tests measure
+  closely related aspects of AI performance.
+- Instruction-following may represent a somewhat
+  different aspect of performance.
+- A single overall performance score may hide
+  important differences between AI capabilities.
+- The findings remained similar under two
+  alternative data preparation approaches.
+
+# Understanding AI Performance
+
+Imagine a student who is excellent at mathematics
+and science but sometimes struggles to follow
+directions.
+
+AI models may exhibit similar differences.
+
+An AI model that performs well on complex reasoning
+tests may not necessarily perform equally well at
+following instructions.
+
+# What the Data Revealed
+
+```{r summary-chart}
+knitr::include_graphics(
+  "figures/nontechnical_summary.png"
+)
+```
+
+The chart shows how closely different AI test
+scores move together.
+
+A value closer to 1 indicates a stronger positive
+relationship. A value closer to zero indicates
+a weaker linear relationship.
+
+Complex reasoning and broad knowledge have a
+particularly strong relationship of
+`r round(cor_matrix["BBH","MMLU.PRO"], 2)`.
+
+However, following instructions has weaker
+relationships with the other benchmarks examined.
+
+These results suggest that organizations should
+evaluate AI models across multiple capabilities
+rather than rely exclusively on a single score.
+
+# Why These Findings Matter
+
+Organizations increasingly use artificial
+intelligence to support important decisions.
+
+Selecting an AI model based solely on its overall
+performance may overlook capabilities that are
+important for a particular task.
+
+For example, an organization may need an AI system
+that follows detailed instructions reliably,
+rather than one that simply performs well on
+knowledge-based tests.
+
+AI evaluation should reflect the intended use
+of the technology.
+
+# How Reliable Are the Findings?
+
+Two additional analyses were conducted to determine
+whether reasonable changes to the data would
+substantially affect the results.
+
+The first analysis combined repeated model
+identifiers and excluded missing identifiers.
+
+The second analysis used raw benchmark scores
+instead of the processed scores.
+
+Both analyses produced similar factor loading
+patterns.
+
+This provides evidence that the findings are
+robust to these particular changes.
+
+# Limitations
+
+Although the analysis suggests a possible
+instruction-following dimension, this dimension
+is primarily supported by one benchmark.
+
+Additional instruction-following tests are needed
+before concluding that it represents a distinct
+underlying AI ability.
+
+Related AI model families may also introduce
+dependencies between observations.
+
+The dataset represents a historical collection
+of AI evaluations and should not be interpreted
+as a ranking of current AI systems.
+
+Correlation does not establish causation or prove
+that two benchmarks measure the same ability.
+
+# Conclusion
+
+AI performance is potentially multidimensional.
+
+The findings suggest that reasoning, knowledge
+and instruction-following should receive
+individual attention when evaluating AI systems.
+
+A more comprehensive evaluation approach may
+help organizations select AI models that better
+meet their specific needs.
+
+# Technical Appendix
+
+## Data Source
+
+The study used publicly available evaluation data
+from the Hugging Face Open LLM Leaderboard.
+
+[Access the dataset](https://huggingface.co/datasets/razsarusi/open-llm-leaderboard-eda)
+
+## Benchmark Definitions
+
+| Benchmark | Description |
+|:----------|:------------|
+| IFEval | Following instructions |
+| BBH | Complex reasoning |
+| MATH Level 5 | Advanced mathematics |
+| GPQA | Scientific knowledge and reasoning |
+| MUSR | Multistep reasoning |
+| MMLU-PRO | Knowledge across subjects |
+
+## Correlation Analysis
+
+```{r correlation-chart}
+knitr::include_graphics(
+  "figures/correlation_heatmap.png"
+)
+```
+
+## Factor Analysis Suitability
+
+The overall Kaiser-Meyer-Olkin measure was
+`r round(kmo_result$MSA, 2)`.
+
+Bartlett's test of sphericity produced a chi-square
+statistic of `r round(bartlett_result$chisq, 1)`
+with `r bartlett_result$df` degrees of freedom.
+
+The nominal p-value was below 0.001. This result
+should be interpreted cautiously because related
+model variants may violate independence assumptions.
+
+## Parallel Analysis
+
+```{r parallel-chart}
+knitr::include_graphics(
+  "figures/parallel_analysis.png"
+)
+```
+
+Parallel analysis recommended
+`r parallel_result$nfact` factors.
+
+However, the three-factor solution has zero
+degrees of freedom. A more parsimonious two-factor
+solution was selected for preliminary interpretation.
+
+## Model Comparison
+
+```{r model-comparison}
+knitr::kable(
+  comparison,
+  digits = 6,
+  align = c("c", "c", "c")
+)
+```
+
+Minimum residual factor analysis was used to
+compare one-, two- and three-factor solutions.
+
+## Factor Rotation
+
+Oblimin and VARIMAX rotation were compared.
+
+Both produced essentially identical residual fit
+for the two-factor solution.
+
+Oblimin was preferred because it permits correlated
+factors and provided a clearer loading pattern.
+
+The estimated correlation between the two
+Oblimin factors was
+`r round(model_2$Phi[1,2], 3)`.
+
+## Factor Loadings
+
+```{r loading-chart}
+knitr::include_graphics(
+  "figures/factor_loadings.png"
+)
+```
+
+Factor names represent tentative interpretations,
+not independently validated AI capabilities.
+
+## Sensitivity Analysis
+
+```{r sensitivity-table}
+sensitivity_summary <- data.frame(
+  Analysis = c(
+    "Original",
+    "Unique model identifiers",
+    "Raw scores"
+  ),
+  Records = c(
+    nrow(benchmarks),
+    nrow(benchmarks_unique),
+    sum(valid_raw)
+  ),
+  Factor_Correlation = c(
+    model_2$Phi[1,2],
+    model_sensitivity$Phi[1,2],
+    model_raw$Phi[1,2]
+  )
+)
+
+knitr::kable(sensitivity_summary, digits = 3)
+```
+
+## Reproducibility
+
+All statistical analyses and visualizations were
+developed using R and RStudio.
+
+The original dataset was preserved, relative file
+paths were used, and random seeds were specified
+where appropriate.
+
+## AI Assistance Disclosure
+
+Generative AI assisted with code development,
+statistical discussions, visualization design
+and report drafting.
+
+The author executed the analyses and reviewed
+the statistical results. Final interpretations
+remain the responsibility of the author.
+
+## Software Environment
+
+```{r software-environment}
+sessionInfo()
+```
